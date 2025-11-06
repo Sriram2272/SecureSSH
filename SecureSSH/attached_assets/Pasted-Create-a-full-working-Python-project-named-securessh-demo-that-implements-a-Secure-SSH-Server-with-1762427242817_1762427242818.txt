@@ -1,0 +1,99 @@
+Create a full working Python project named `securessh-demo` that implements a Secure SSH Server with Public-Key + One-Time Password (TOTP) Authentication (Multi-Factor Authentication).
+
+### 🎯 Project Goals
+- Demonstrate secure login combining **public key authentication** and **time-based one-time password (TOTP)** verification.
+- Show how SSH + OTP improves authentication security against stolen private keys.
+- Include backend API, demo SSH server, and minimal web UI for management.
+
+---
+
+### ⚙️ Requirements
+- Language: Python 3.11
+- Libraries: Flask, SQLAlchemy, pyotp, asyncssh, requests, qrcode, rich
+- Storage: SQLite (for demo)
+- Server ports: 5000 (Flask backend), 2222 (SSH demo server)
+
+---
+
+### 🧠 Project Structure
+backend/ → Flask API for user & key management  
+sshd_demo/ → AsyncSSH demo server enforcing public-key + OTP  
+webui/ → minimal web interface for key upload + QR enrollment  
+scripts/ → run.sh, bootstrap.sh (for setup and startup)  
+tests/ → OTP verification and endpoint tests  
+docs/ → README.md, design notes, threat model
+
+---
+
+### 🧩 Core Features
+1. Enforce **public-key-only SSH** — passwords fully disabled.
+2. Require **OTP verification (TOTP)** after successful key check.
+3. Provide **REST endpoints**:
+   - POST `/api/users` → create user  
+   - POST `/api/users/<username>/pubkeys` → upload public key  
+   - GET `/api/users/<username>/pubkeys` → return authorized keys  
+   - POST `/api/users/<username>/enroll-totp` → generate TOTP secret + QR code  
+   - POST `/api/users/<username>/verify-totp` → verify submitted OTP  
+4. Include **simple web UI** (Flask + Tailwind/HTML) for:
+   - User registration  
+   - Uploading SSH public key  
+   - Displaying QR for OTP setup  
+   - Viewing audit logs  
+5. **SSH Demo Server** using AsyncSSH:
+   - Accepts valid public key  
+   - Prompts user for OTP (“Enter your TOTP code:”)  
+   - Verifies OTP via backend API  
+   - Logs successful and failed attempts  
+6. **Audit Logging** — all actions (key upload, OTP verify, login) logged in DB.
+
+---
+
+### 🧱 Implementation Details
+- Use `pyotp` for generating and verifying time-based OTPs.
+- Use SQLite for data persistence (users, keys, secrets, logs).
+- Use AsyncSSH for demo SSH functionality (port 2222).
+- Run both backend and SSH demo simultaneously using `scripts/run.sh`.
+
+---
+
+### 🚀 Demo Script
+1. Run `bash scripts/bootstrap.sh` to create demo user `demo` and generate TOTP secret + QR.
+2. Open the Flask web page → scan QR with Google Authenticator.
+3. Generate SSH key:  
+   `ssh-keygen -t ed25519 -f demo_key`
+4. Upload `demo_key.pub` via web UI or API.
+5. Run `bash scripts/run.sh` → starts backend + SSH demo server.
+6. In Replit shell, connect:  
+   `ssh -p 2222 -i demo_key demo@localhost`
+7. Enter the OTP from Google Authenticator → login succeeds.
+8. Show audit logs via `/api/audit` or web UI.
+
+---
+
+### 🧰 Scripts to include
+`scripts/bootstrap.sh` — initializes DB + demo user + sample key  
+`scripts/run.sh` — starts Flask backend + SSH demo concurrently
+
+---
+
+### 🧑‍🏫 Viva Talking Points
+- “This project demonstrates multi-factor SSH authentication using public keys and TOTP.”
+- “I used AsyncSSH for portable demo and pyotp for OTP generation.”
+- “In real deployment, this integrates with OpenSSH via AuthorizedKeysCommand + PAM.”
+- “The web interface manages keys, QR enrollment, and logs.”
+- “Threat model: stolen key alone can’t log in — OTP is mandatory.”
+
+---
+
+### 🧮 Extensions (for bonus marks)
+- Add FIDO2/WebAuthn support  
+- Integrate Fail2Ban or rate limiting  
+- Centralized syslog audit export  
+- Docker-compose for production deployment  
+
+---
+
+### 📁 Deliverables
+- Fully runnable project with working login flow  
+- README.md with setup + architecture diagram  
+- Demo video or screenshots for viva presentation  

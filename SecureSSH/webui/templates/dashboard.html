@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - {{ username }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="bg-white rounded-lg shadow-xl p-8 mb-6">
+        <h2 class="text-3xl font-bold text-gray-800 mb-4">User Dashboard</h2>
+        <p class="text-gray-600">Welcome, <span class="font-semibold">{{ username }}</span>!</p>
+    </div>
+    
+    <div id="alert" class="hidden mb-4 p-4 rounded-lg"></div>
+    
+    <div class="grid md:grid-cols-2 gap-6 mb-6">
+        <div class="bg-white rounded-lg shadow-xl p-6">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">User Information</h3>
+            <div id="userInfo" class="space-y-2">
+                <p class="text-gray-600">Loading...</p>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow-xl p-6">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">SSH Connection</h3>
+            <div class="bg-gray-100 p-4 rounded-lg font-mono text-sm">
+                <p class="mb-2">ssh -p 2222 -i demo_key {{ username }}@localhost</p>
+            </div>
+            <p class="text-sm text-gray-500 mt-2">Use this command to connect after uploading your key</p>
+        </div>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow-xl p-6 mb-6">
+        <h3 class="text-xl font-bold text-gray-800 mb-4">TOTP Enrollment</h3>
+        <button id="enrollTotp" 
+            class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition">
+            Enroll TOTP (Generate QR Code)
+        </button>
+        <div id="totpSection" class="hidden mt-4">
+            <div class="bg-gray-50 p-4 rounded-lg">
+                <p class="text-sm text-gray-600 mb-2">Scan this QR code with Google Authenticator or Authy:</p>
+                <img id="qrCode" src="" alt="QR Code" class="mx-auto">
+                <p class="text-sm text-gray-600 mt-4">Secret Key: <code id="totpSecret" class="bg-white px-2 py-1 rounded"></code></p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow-xl p-6 mb-6">
+        <h3 class="text-xl font-bold text-gray-800 mb-4">Upload SSH Public Key</h3>
+        <textarea id="publicKey" rows="4" 
+            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent font-mono text-sm"
+            placeholder="Paste your SSH public key here (ssh-rsa AAAA... or ssh-ed25519 AAAA...)"></textarea>
+        <button id="uploadKey"
+            class="mt-4 bg-purple-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-purple-700 transition">
+            Upload Public Key
+        </button>
+        
+        <div class="mt-6">
+            <h4 class="font-semibold text-gray-800 mb-2">Your Public Keys:</h4>
+            <div id="keyList" class="space-y-2">
+                <p class="text-gray-500">No keys uploaded yet</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow-xl p-6">
+        <h3 class="text-xl font-bold text-gray-800 mb-4">Recent Activity</h3>
+        <div id="activityLog" class="space-y-2">
+            <p class="text-gray-500">Loading...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+const username = "{{ username }}";
+
+function showAlert(message, type = 'success') {
+    const alertDiv = document.getElementById('alert');
+    alertDiv.className = `mb-4 p-4 rounded-lg ${type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`;
+    alertDiv.textContent = message;
+    alertDiv.classList.remove('hidden');
+    setTimeout(() => alertDiv.classList.add('hidden'), 5000);
+}
+
+async function loadUserInfo() {
+    try {
+        const response = await fetch(`/api/users/${username}`);
+        const data = await response.json();
+        
+        document.getElementById('userInfo').innerHTML = `
+            <p><strong>Username:</strong> ${data.username}</p>
+            <p><strong>Email:</strong> ${data.email}</p>
+            <p><strong>Phone:</strong> ${data.phone_number || 'Not set'}</p>
+            <p><strong>OTP Method:</strong> ${data.otp_method.toUpperCase()}</p>
+            <p><strong>TOTP Enrolled:</strong> ${data.has_totp ? 'Yes' : 'No'}</p>
+        `;
+    } catch (error) {
+        document.getElementById('userInfo').innerHTML = '<p class="text-red-600">Error loading user info</p>';
+    }
+}
+
+async function loadPublicKeys() {
+    try {
+        const response = await fetch(`/api/users/${username}/pubkeys`);
+        const data = await response.json();
+        
+        const keyList = document.getElementById('keyList');
+        if (data.keys.length === 0) {
+            keyList.innerHTML = '<p class="text-gray-500">No keys uploaded yet</p>';
+        } else {
+            keyList.innerHTML = data.keys.map(key => `
+                <div class="bg-gray-50 p-3 rounded-lg">
+                    <p class="text-sm font-mono text-gray-700">${key.key_data.substring(0, 60)}...</p>
+                    <p class="text-xs text-gray-500 mt-1">Fingerprint: ${key.fingerprint}</p>
+                    <p class="text-xs text-gray-500">Added: ${new Date(key.created_at).toLocaleString()}</p>
+                </div>
+            `).join('');
+        }
+    } catch (error) {
+        console.error('Error loading keys:', error);
+    }
+}
+
+async function loadActivity() {
+    try {
+        const response = await fetch(`/api/audit?username=${username}&limit=10`);
+        const data = await response.json();
+        
+        const activityLog = document.getElementById('activityLog');
+        if (data.logs.length === 0) {
+            activityLog.innerHTML = '<p class="text-gray-500">No activity yet</p>';
+        } else {
+            activityLog.innerHTML = data.logs.map(log => `
+                <div class="border-l-4 ${log.success ? 'border-green-500' : 'border-red-500'} pl-3 py-2">
+                    <p class="text-sm font-semibold">${log.action}</p>
+                    <p class="text-xs text-gray-600">${log.details}</p>
+                    <p class="text-xs text-gray-500">${new Date(log.created_at).toLocaleString()}</p>
+                </div>
+            `).join('');
+        }
+    } catch (error) {
+        console.error('Error loading activity:', error);
+    }
+}
+
+document.getElementById('enrollTotp').addEventListener('click', async () => {
+    try {
+        const response = await fetch(`/api/users/${username}/enroll-totp`, { method: 'POST' });
+        const data = await response.json();
+        
+        document.getElementById('qrCode').src = data.qr_code;
+        document.getElementById('totpSecret').textContent = data.secret;
+        document.getElementById('totpSection').classList.remove('hidden');
+        showAlert('TOTP enrollment successful! Scan the QR code with your authenticator app.');
+        loadUserInfo();
+    } catch (error) {
+        showAlert('Error enrolling TOTP: ' + error.message, 'error');
+    }
+});
+
+document.getElementById('uploadKey').addEventListener('click', async () => {
+    const keyData = document.getElementById('publicKey').value.trim();
+    if (!keyData) {
+        showAlert('Please paste your public key', 'error');
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/users/${username}/pubkeys`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ key_data: keyData })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            showAlert('Public key uploaded successfully!');
+            document.getElementById('publicKey').value = '';
+            loadPublicKeys();
+            loadActivity();
+        } else {
+            showAlert(data.error || 'Upload failed', 'error');
+        }
+    } catch (error) {
+        showAlert('Network error: ' + error.message, 'error');
+    }
+});
+
+loadUserInfo();
+loadPublicKeys();
+loadActivity();
+</script>
+{% endblock %}

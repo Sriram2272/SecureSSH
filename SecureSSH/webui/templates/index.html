@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="bg-white rounded-lg shadow-xl p-8 mb-8">
+        <h2 class="text-4xl font-bold text-gray-800 mb-4">Secure SSH Server with Multi-Factor Authentication</h2>
+        <p class="text-gray-600 text-lg mb-6">Demonstration of SSH login combining public key authentication with time-based one-time passwords (TOTP), email OTP, or SMS OTP.</p>
+        
+        <div class="grid md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-blue-50 p-6 rounded-lg">
+                <div class="text-blue-600 mb-3">
+                    <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
+                    </svg>
+                </div>
+                <h3 class="font-bold text-xl mb-2">Public Key Auth</h3>
+                <p class="text-gray-600">SSH authentication using cryptographic key pairs</p>
+            </div>
+            
+            <div class="bg-green-50 p-6 rounded-lg">
+                <div class="text-green-600 mb-3">
+                    <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <h3 class="font-bold text-xl mb-2">TOTP / Authenticator</h3>
+                <p class="text-gray-600">Time-based OTP via Google Authenticator, Authy, etc.</p>
+            </div>
+            
+            <div class="bg-purple-50 p-6 rounded-lg">
+                <div class="text-purple-600 mb-3">
+                    <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <h3 class="font-bold text-xl mb-2">Email & SMS OTP</h3>
+                <p class="text-gray-600">One-time codes delivered via email or text message</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow-xl p-8 mb-8">
+        <h3 class="text-2xl font-bold text-gray-800 mb-4">Quick Start Guide</h3>
+        <ol class="list-decimal list-inside space-y-3 text-gray-700">
+            <li><a href="/register" class="text-blue-600 hover:underline font-semibold">Register a new user</a> with email and optional phone number</li>
+            <li>Choose your preferred OTP method (TOTP, Email, or SMS)</li>
+            <li>If using TOTP, scan the QR code with Google Authenticator or Authy</li>
+            <li>Generate SSH key pair: <code class="bg-gray-100 px-2 py-1 rounded">ssh-keygen -t ed25519 -f demo_key</code></li>
+            <li>Upload your public key through your dashboard</li>
+            <li>Connect via SSH: <code class="bg-gray-100 px-2 py-1 rounded">ssh -p 2222 -i demo_key username@localhost</code></li>
+            <li>Enter your OTP code when prompted</li>
+            <li>Successfully logged in with multi-factor authentication!</li>
+        </ol>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow-xl p-8">
+        <h3 class="text-2xl font-bold text-gray-800 mb-4">Security Features</h3>
+        <ul class="space-y-2 text-gray-700">
+            <li class="flex items-start">
+                <svg class="w-6 h-6 text-green-500 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                Password authentication completely disabled - public key only
+            </li>
+            <li class="flex items-start">
+                <svg class="w-6 h-6 text-green-500 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                Mandatory OTP verification after successful key authentication
+            </li>
+            <li class="flex items-start">
+                <svg class="w-6 h-6 text-green-500 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                Three OTP delivery methods: TOTP, Email, SMS
+            </li>
+            <li class="flex items-start">
+                <svg class="w-6 h-6 text-green-500 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                Time-limited OTP codes (5-minute expiration)
+            </li>
+            <li class="flex items-start">
+                <svg class="w-6 h-6 text-green-500 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                Comprehensive audit logging of all authentication attempts
+            </li>
+            <li class="flex items-start">
+                <svg class="w-6 h-6 text-green-500 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                Protection against stolen private keys - OTP still required
+            </li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

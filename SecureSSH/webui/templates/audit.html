@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Audit Logs - SecureSSH Demo{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <div class="bg-white rounded-lg shadow-xl p-8">
+        <h2 class="text-3xl font-bold text-gray-800 mb-6">Audit Logs</h2>
+        
+        <div class="mb-6 flex gap-4">
+            <input type="text" id="usernameFilter" placeholder="Filter by username"
+                class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+            <button id="filterBtn"
+                class="bg-purple-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-purple-700 transition">
+                Filter
+            </button>
+            <button id="refreshBtn"
+                class="bg-gray-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-gray-700 transition">
+                Refresh
+            </button>
+        </div>
+        
+        <div id="logContainer" class="space-y-3">
+            <p class="text-gray-500">Loading logs...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+async function loadLogs(username = '') {
+    try {
+        const url = username ? `/api/audit?username=${username}` : '/api/audit';
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        const container = document.getElementById('logContainer');
+        if (data.logs.length === 0) {
+            container.innerHTML = '<p class="text-gray-500">No audit logs found</p>';
+            return;
+        }
+        
+        container.innerHTML = data.logs.map(log => `
+            <div class="border ${log.success ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'} rounded-lg p-4">
+                <div class="flex justify-between items-start">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="font-bold text-lg">${log.username}</span>
+                            <span class="px-2 py-1 rounded text-xs ${log.success ? 'bg-green-200 text-green-800' : 'bg-red-200 text-red-800'}">
+                                ${log.success ? 'SUCCESS' : 'FAILED'}
+                            </span>
+                        </div>
+                        <p class="text-gray-700 font-semibold">${log.action}</p>
+                        <p class="text-gray-600 text-sm mt-1">${log.details || 'No details'}</p>
+                        <div class="flex gap-4 text-xs text-gray-500 mt-2">
+                            <span>IP: ${log.ip_address || 'N/A'}</span>
+                            <span>Time: ${new Date(log.created_at).toLocaleString()}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    } catch (error) {
+        document.getElementById('logContainer').innerHTML = '<p class="text-red-600">Error loading logs: ' + error.message + '</p>';
+    }
+}
+
+document.getElementById('filterBtn').addEventListener('click', () => {
+    const username = document.getElementById('usernameFilter').value.trim();
+    loadLogs(username);
+});
+
+document.getElementById('refreshBtn').addEventListener('click', () => {
+    document.getElementById('usernameFilter').value = '';
+    loadLogs();
+});
+
+loadLogs();
+</script>
+{% endblock %}
